@@ -1,0 +1,98 @@
+
+<!DOCTYPE html>
+<html lang="en" title="System Check">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Exam Face Input</title>
+    <link rel="stylesheet" href="{{url_for('static', filename='css/FaceInput.css')}}">
+</head>
+
+<body>
+    <nav>
+      <div class="left-links">
+        <p class="P-title">The Online Exam Proctor</p>
+      </div>
+      <div class="right-links">
+        <a class="links" href="#"> Rules</a>
+        <a class="links" href="#">Requirements</a>
+      </div>
+    </nav>
+    <div class="container">
+    <main class="table">
+        <section class="table__header">
+            <h1>Face Input</h1>
+            <div class="export__file">
+               <label for="export-file" class="export__file-btn" title="Face Input"></label>
+                <input type="checkbox" id="export-file">
+            </div>
+        </section>
+        <section class="table__body">
+            <div>
+                <video id="video" autoplay playsinline width="100%" class="host-img" style="max-height:420px;background:#000"></video>
+                <canvas id="canvas" style="display:none;"></canvas>
+            </div>
+        </section>
+        <section class="section-button">
+            <p class="table__text">Make ensure that your face is properly positioned within the green rectangle box before capturing the photograph. </p>
+        <section class="section-button">
+        <div class="nextButton">
+            <a href="#" id="captureBtn" class="next">Save Image</a>
+        </div>
+      </section>
+    </main>
+    <footer>
+        <div class="container8">
+          <div>
+            <p class="box-footer1">&copy; The Online Exam Proctor System</p>
+          </div>
+        </div>
+      </footer>
+
+    </div>
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const captureBtn = document.getElementById('captureBtn');
+
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                video.srcObject = stream;
+            } catch (e) {
+                alert('Camera access denied or not available.');
+            }
+        }
+
+        captureBtn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            const width = video.videoWidth;
+            const height = video.videoHeight;
+            canvas.width = width; canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/png');
+            try {
+                const res = await fetch('{{ url_for('saveFaceInput') }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: dataUrl })
+                });
+                const j = await res.json();
+                if (j.ok) {
+                    window.location.href = '{{ url_for('confirmFaceInput') }}';
+                } else {
+                    alert('Failed to save image');
+                }
+            } catch (err) {
+                alert('Error saving image');
+            }
+        });
+
+        startCamera();
+    </script>
+</body>
+
+</html>
